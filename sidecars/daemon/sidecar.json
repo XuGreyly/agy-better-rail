@@ -1,0 +1,8 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "AGY Better Rail",
+  "description": "Local config/Lucide/recent API + CDP left-rail injection for AGY Better Rail.",
+  "has_web_ui": false
+}

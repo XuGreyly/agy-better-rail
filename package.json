@@ -1,0 +1,36 @@
+{
+  "name": "agy-better-rail",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AGY Better Rail — Offline 2,275 Lucide project icons (CN/EN search, color, global size & stroke) & Codex-style Recent conversations section for Google Antigravity's left rail via Sidecar + CDP.",
+  "license": "MIT",
+  "author": {
+    "name": "XuGreyly",
+    "url": "https://github.com/XuGreyly"
+  },
+  "homepage": "https://github.com/XuGreyly/agy-better-rail#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XuGreyly/agy-better-rail.git"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "antigravity-plugin",
+    "agy",
+    "lucide",
+    "sidebar",
+    "sidecar",
+    "cdp"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "install:plugin": "node scripts/install.mjs install",
+    "uninstall:plugin": "node scripts/install.mjs uninstall",
+    "status": "node scripts/install.mjs status",
+    "build:icons": "node scripts/build-lucide.mjs"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "agy-better-rail",
+  "displayName": "AGY Better Rail",
+  "description": "Enhance Antigravity's left rail with customizable Lucide project icons (color, global size & stroke width, CN/EN search) and a collapsible Codex-style Recent conversations section.",
+  "version": "0.1.0",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "XuGreyly",
+    "url": "https://github.com/XuGreyly"
+  },
+  "homepage": "https://github.com/XuGreyly/agy-better-rail",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XuGreyly/agy-better-rail"
+  }
+}
