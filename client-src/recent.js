@@ -9,6 +9,30 @@ import {
 import { createLucideSvg, resolveIconBody } from "./icons.js";
 
 export const RECENT_SECTION_ID = "agy-rail-recent-section";
+export const RECENT_PAGE_STEP = 20;
+
+export function computeRecentDisplaySlice(
+  totalAvailable,
+  configLimit,
+  visibleCap = RECENT_PAGE_STEP
+) {
+  const maxAllowed = Math.max(1, Math.min(100, Number(configLimit) || 50));
+  const cappedTotal = Math.min(Math.max(0, Number(totalAvailable) || 0), maxAllowed);
+  const effectiveCap =
+    maxAllowed > RECENT_PAGE_STEP
+      ? Math.max(RECENT_PAGE_STEP, Math.min(maxAllowed, Number(visibleCap) || RECENT_PAGE_STEP))
+      : maxAllowed;
+  const shown = Math.min(cappedTotal, effectiveCap);
+  const remaining = Math.max(0, cappedTotal - shown);
+  const nextStep = Math.min(RECENT_PAGE_STEP, remaining);
+  return {
+    shown,
+    cappedTotal,
+    remaining,
+    nextStep,
+    hasMore: remaining > 0,
+  };
+}
 
 export function formatRelativeTime(isoString, isZh = true, nowMs = Date.now()) {
   if (!isoString) return "";
@@ -111,8 +135,10 @@ export function renderRecentSection({
   config,
   iconBodies,
   recentItems,
+  visibleCap = RECENT_PAGE_STEP,
   projectIndex,
   onToggleCollapse,
+  onShowMore,
   onOpenSettings,
   onVisitConversation,
 }) {
@@ -230,8 +256,10 @@ export function renderRecentSection({
   const listEl = section.querySelector(".agy-rail-recent-list");
   if (!listEl) return;
 
-  const limit = Math.max(1, Math.min(30, Number(rc.limit) || 8));
-  const items = Array.isArray(recentItems) ? recentItems.slice(0, limit) : [];
+  const limit = Math.max(1, Math.min(100, Number(rc.limit) || 50));
+  const allItems = Array.isArray(recentItems) ? recentItems : [];
+  const slice = computeRecentDisplaySlice(allItems.length, limit, visibleCap);
+  const items = allItems.slice(0, slice.shown);
   const activeConvId = extractConversationIdFromUrl(window.location.pathname) || "";
   const projectsMap = config.projects || {};
   const defaultProjectIcon = config.projectIcon?.defaultIcon || "folder";
@@ -242,6 +270,7 @@ export function renderRecentSection({
     activeConvId,
     showIcon ? "1" : "0",
     defaultProjectIcon,
+    `${slice.shown}/${slice.cappedTotal}`,
   ];
   const resolvedRows = items.map((item) => {
     const projInfo = item.projectId ? projectIndex?.byRawId?.get(item.projectId) : null;
@@ -336,6 +365,25 @@ export function renderRecentSection({
       });
 
       frag.appendChild(row);
+    }
+
+    if (slice.hasMore) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "agy-rail-recent-more";
+      moreBtn.setAttribute("data-agy-rail-own", "1");
+      moreBtn.textContent = isZh
+        ? `显示更多 (+${slice.nextStep})`
+        : `Show more (+${slice.nextStep})`;
+      moreBtn.title = isZh
+        ? `点击再展开 ${slice.nextStep} 条（剩余 ${slice.remaining} 条）`
+        : `Show ${slice.nextStep} more (${slice.remaining} remaining)`;
+      moreBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (typeof onShowMore === "function") onShowMore();
+      });
+      frag.appendChild(moreBtn);
     }
   }
 

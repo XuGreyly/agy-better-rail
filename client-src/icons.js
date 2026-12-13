@@ -43,14 +43,30 @@ export function applyGlobalCssVars(config, doc = document) {
   const pi = config.projectIcon || {};
   const rc = config.recent || {};
 
-  root.style.setProperty("--agy-rail-project-icon-size", `${Number(pi.size) || 16}px`);
-  root.style.setProperty("--agy-rail-project-icon-stroke", String(Number(pi.strokeWidth) || 1.75));
-  root.style.setProperty("--agy-rail-recent-icon-size", `${Number(rc.iconSize) || 12}px`);
-  root.style.setProperty("--agy-rail-recent-icon-stroke", String(Number(rc.iconStrokeWidth) || 1.75));
-  root.style.setProperty(
-    "--agy-rail-recent-icon-opacity",
-    String(typeof rc.iconOpacity === "number" ? rc.iconOpacity : 0.45)
-  );
+  const projectSize = Number.isFinite(Number(pi.size)) ? Number(pi.size) : 16;
+  const projectStroke = Number.isFinite(Number(pi.strokeWidth)) ? Number(pi.strokeWidth) : 2.25;
+  const recentSize = Number.isFinite(Number(rc.iconSize)) ? Number(rc.iconSize) : 10;
+  const recentStroke = Number.isFinite(Number(rc.iconStrokeWidth))
+    ? Number(rc.iconStrokeWidth)
+    : 2.75;
+  const recentOpacity =
+    typeof rc.iconOpacity === "number" && Number.isFinite(rc.iconOpacity) ? rc.iconOpacity : 0.6;
+  const recentSaturation =
+    typeof rc.iconSaturation === "number" && Number.isFinite(rc.iconSaturation)
+      ? rc.iconSaturation
+      : 1;
+  const recentBrightness =
+    typeof rc.iconBrightness === "number" && Number.isFinite(rc.iconBrightness)
+      ? rc.iconBrightness
+      : 1;
+
+  root.style.setProperty("--agy-rail-project-icon-size", `${projectSize}px`);
+  root.style.setProperty("--agy-rail-project-icon-stroke", String(projectStroke));
+  root.style.setProperty("--agy-rail-recent-icon-size", `${recentSize}px`);
+  root.style.setProperty("--agy-rail-recent-icon-stroke", String(recentStroke));
+  root.style.setProperty("--agy-rail-recent-icon-opacity", String(recentOpacity));
+  root.style.setProperty("--agy-rail-recent-icon-saturation", String(recentSaturation));
+  root.style.setProperty("--agy-rail-recent-icon-brightness", String(recentBrightness));
 }
 
 function clearProjectSlot(outer, inner) {

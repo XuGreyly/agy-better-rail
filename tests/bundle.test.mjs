@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
 import { buildClientBundle, isEligiblePageTarget } from "../lib/cdp-injector.js";
+import { applyGlobalCssVars } from "../client-src/icons.js";
+import { buildStylesheet } from "../client-src/styles.js";
 
 test("buildClientBundle compiles as valid JavaScript with no ESM leftovers", async () => {
   const bundle = await buildClientBundle({
@@ -15,6 +17,45 @@ test("buildClientBundle compiles as valid JavaScript with no ESM leftovers", asy
 
   // Validate syntax via V8 parser (does not execute)
   new vm.Script(bundle, { filename: "agy-better-rail.bundle.js" });
+});
+
+test("applyGlobalCssVars and stylesheet apply recent icon saturation (including 0) and brightness", () => {
+  const vars = new Map();
+  const fakeDoc = {
+    documentElement: {
+      style: {
+        setProperty: (k, v) => vars.set(k, v),
+      },
+    },
+  };
+
+  applyGlobalCssVars(
+    {
+      projectIcon: { size: 16, strokeWidth: 2.25 },
+      recent: {
+        iconSize: 12,
+        iconStrokeWidth: 2.5,
+        iconOpacity: 0.7,
+        iconSaturation: 0,
+        iconBrightness: 1.25,
+      },
+    },
+    fakeDoc
+  );
+
+  assert.equal(vars.get("--agy-rail-recent-icon-opacity"), "0.7");
+  assert.equal(vars.get("--agy-rail-recent-icon-saturation"), "0");
+  assert.equal(vars.get("--agy-rail-recent-icon-brightness"), "1.25");
+  assert.equal(vars.get("--agy-rail-recent-icon-size"), "12px");
+  assert.equal(vars.get("--agy-rail-recent-icon-stroke"), "2.5");
+
+  const css = buildStylesheet();
+  assert.ok(css.includes("--agy-rail-recent-icon-saturation"));
+  assert.ok(css.includes("--agy-rail-recent-icon-brightness"));
+  assert.ok(
+    css.includes("saturate(var(--agy-rail-recent-icon-saturation))") &&
+      css.includes("brightness(var(--agy-rail-recent-icon-brightness))")
+  );
 });
 
 test("isEligiblePageTarget excludes internal/non-app page URLs", () => {

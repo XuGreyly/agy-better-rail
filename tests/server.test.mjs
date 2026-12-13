@@ -75,6 +75,8 @@ test("server enforces token auth, strict CORS, config persistence, CN icon searc
           limit: 6,
           showIcon: true,
           iconOpacity: 0.65,
+          iconSaturation: 0.45,
+          iconBrightness: 1.2,
           iconSize: 15,
           iconStrokeWidth: 1.5,
         },
@@ -89,6 +91,8 @@ test("server enforces token auth, strict CORS, config persistence, CN icon searc
     assert.equal(putBody.config.projectIcon.size, 18);
     assert.equal(putBody.config.projectIcon.strokeWidth, 2);
     assert.equal(putBody.config.recent.iconOpacity, 0.65);
+    assert.equal(putBody.config.recent.iconSaturation, 0.45);
+    assert.equal(putBody.config.recent.iconBrightness, 1.2);
     assert.equal(putBody.config.recent.iconSize, 15);
     assert.equal(putBody.config.recent.iconStrokeWidth, 1.5);
     assert.ok(putBody.iconBodies.rocket);

@@ -12,7 +12,7 @@ import {
 import { applyGlobalCssVars, paintProjectIcons } from "./icons.js";
 import { createRailObserver } from "./observer.js";
 import { createPopoverController } from "./popover.js";
-import { RECENT_SECTION_ID, renderRecentSection } from "./recent.js";
+import { RECENT_PAGE_STEP, RECENT_SECTION_ID, renderRecentSection } from "./recent.js";
 import { ensureStylesheet, STYLE_ELEMENT_ID } from "./styles.js";
 
 const DEFAULT_CLIENT_CONFIG = {
@@ -20,18 +20,20 @@ const DEFAULT_CLIENT_CONFIG = {
   projects: {},
   projectIcon: {
     size: 16,
-    strokeWidth: 1.75,
+    strokeWidth: 2.25,
     replaceDefaultIcon: true,
     defaultIcon: "folder",
   },
   recent: {
     enabled: true,
     collapsed: false,
-    limit: 8,
+    limit: 50,
     showIcon: false,
-    iconOpacity: 0.45,
-    iconSize: 12,
-    iconStrokeWidth: 1.75,
+    iconOpacity: 0.6,
+    iconSaturation: 1,
+    iconBrightness: 1,
+    iconSize: 10,
+    iconStrokeWidth: 2.75,
   },
 };
 
@@ -57,9 +59,13 @@ function startClient() {
   let iconBodies = { ...(typeof BOOTSTRAP_ICONS !== "undefined" ? BOOTSTRAP_ICONS : {}) };
   let recentItems = [];
   let recentSource = "init";
+  let recentVisibleCap = RECENT_PAGE_STEP;
+  let lastCollapsedState = null;
   let rendererApiFailed = false;
   let lastPathname = "";
   let lastSyncedChatSig = "";
+  let saveSeq = 0;
+  let inFlightSaves = 0;
   let disposed = false;
 
   clearLegacyVirtualizerShifts(document);
@@ -87,7 +93,17 @@ function startClient() {
 
   function applyStatePayload(data) {
     if (!data || data.notModified) return false;
-    if (data.config) config = data.config;
+    if (data.config) {
+      const nextCollapsed = Boolean(data.config.recent?.collapsed);
+      if (lastCollapsedState !== null && lastCollapsedState !== nextCollapsed) {
+        recentVisibleCap = RECENT_PAGE_STEP;
+      }
+      lastCollapsedState = nextCollapsed;
+      if ((Number(data.config.recent?.limit) || 50) <= RECENT_PAGE_STEP) {
+        recentVisibleCap = RECENT_PAGE_STEP;
+      }
+      config = data.config;
+    }
     if (typeof data.mtime === "number") configMtime = data.mtime;
     if (data.iconBodies && typeof data.iconBodies === "object") {
       iconBodies = { ...iconBodies, ...data.iconBodies };
@@ -98,9 +114,12 @@ function startClient() {
 
   async function loadState(incremental = false) {
     if (disposed) return;
+    if (incremental && inFlightSaves > 0) return;
+    const seqBefore = saveSeq;
     try {
       const suffix = incremental && configMtime > 0 ? `?since=${configMtime}` : "";
       const data = await apiFetch(`/state${suffix}`);
+      if (disposed || seqBefore !== saveSeq || inFlightSaves > 0) return;
       if (applyStatePayload(data)) {
         paintAll();
       }
@@ -111,18 +130,30 @@ function startClient() {
 
   async function saveConfigPatch(patch) {
     if (disposed) return;
+    const mySeq = ++saveSeq;
+    inFlightSaves++;
     try {
       const data = await apiFetch("/config", {
         method: "PUT",
         body: JSON.stringify(patch),
       });
-      applyStatePayload(data);
-      paintAll();
+      if (disposed) return;
+      if (data?.iconBodies && typeof data.iconBodies === "object") {
+        iconBodies = { ...iconBodies, ...data.iconBodies };
+      }
+      if (mySeq === saveSeq) {
+        applyStatePayload(data);
+        paintAll();
+      } else if (typeof data?.mtime === "number" && data.mtime > configMtime) {
+        configMtime = data.mtime;
+      }
       if (patch?.recent && "limit" in patch.recent) {
         loadRecent(false);
       }
     } catch {
       // Ignore transient network errors
+    } finally {
+      inFlightSaves = Math.max(0, inFlightSaves - 1);
     }
   }
 
@@ -145,7 +176,7 @@ function startClient() {
           "Connect-Protocol-Version": "1",
         },
         body: JSON.stringify({
-          pageSize: Math.max(15, Math.min(50, limit * 2)),
+          pageSize: Math.max(20, Math.min(100, Number(limit) || 50)),
           includeArchived: false,
         }),
       });
@@ -166,7 +197,7 @@ function startClient() {
   async function loadRecent(force = false) {
     if (disposed || config?.recent?.enabled === false) return;
     try {
-      const limit = Math.max(1, Math.min(30, Number(config?.recent?.limit) || 8));
+      const limit = Math.max(1, Math.min(100, Number(config?.recent?.limit) || 50));
       const query = `?limit=${limit}${force ? "&refresh=1" : ""}`;
       const data = await apiFetch(`/recent${query}`);
       recentSource = data?.source || "local-tracker";
@@ -317,12 +348,21 @@ function startClient() {
       config,
       iconBodies,
       recentItems,
+      visibleCap: recentVisibleCap,
       projectIndex,
       onToggleCollapse: () => {
         const nextCollapsed = !config.recent.collapsed;
         config.recent.collapsed = nextCollapsed;
+        lastCollapsedState = nextCollapsed;
+        // Collapsing or re-expanding always resets visible count back to default page step (20)
+        recentVisibleCap = RECENT_PAGE_STEP;
         paintAll();
         saveConfigPatch({ recent: { collapsed: nextCollapsed } });
+      },
+      onShowMore: () => {
+        const maxLimit = Math.max(1, Math.min(100, Number(config.recent?.limit) || 50));
+        recentVisibleCap = Math.min(maxLimit, recentVisibleCap + RECENT_PAGE_STEP);
+        paintAll();
       },
       onOpenSettings: ({ x, y }) => {
         popover.openPopover({ tab: "recent", x, y });
@@ -473,6 +513,8 @@ function startClient() {
         "--agy-rail-recent-icon-size",
         "--agy-rail-recent-icon-stroke",
         "--agy-rail-recent-icon-opacity",
+        "--agy-rail-recent-icon-saturation",
+        "--agy-rail-recent-icon-brightness",
         "--agy-rail-sec-size",
         "--agy-rail-sec-weight",
         "--agy-rail-sec-color",

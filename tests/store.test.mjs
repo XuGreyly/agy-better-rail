@@ -39,6 +39,8 @@ test("normalizeConfig clamps sizes, strokeWidth, opacity, and recent limit", () 
       limit: 500,
       showIcon: false,
       iconOpacity: 5,
+      iconSaturation: 9,
+      iconBrightness: 0.05,
       iconSize: 4,
       iconStrokeWidth: 9,
     },
@@ -53,11 +55,38 @@ test("normalizeConfig clamps sizes, strokeWidth, opacity, and recent limit", () 
   assert.equal(cfg.projectIcon.defaultIcon, "folder-code");
 
   assert.equal(cfg.recent.collapsed, true);
-  assert.equal(cfg.recent.limit, 30);
+  assert.equal(cfg.recent.limit, 100);
   assert.equal(cfg.recent.showIcon, false);
   assert.equal(cfg.recent.iconOpacity, 1);
+  assert.equal(cfg.recent.iconSaturation, 2);
+  assert.equal(cfg.recent.iconBrightness, 0.2);
   assert.equal(cfg.recent.iconSize, 8);
   assert.equal(cfg.recent.iconStrokeWidth, 3);
+
+  // Zero saturation (grayscale) is preserved and not treated as falsy fallback
+  const grayCfg = normalizeConfig({
+    version: 3,
+    recent: { iconSaturation: 0, iconBrightness: 1.35 },
+  });
+  assert.equal(grayCfg.recent.iconSaturation, 0);
+  assert.equal(grayCfg.recent.iconBrightness, 1.35);
+});
+
+test("defaultConfig aligns with calibrated defaults (limit 50, max 100)", () => {
+  const def = defaultConfig();
+  assert.equal(def.projectIcon.size, 16);
+  assert.equal(def.projectIcon.strokeWidth, 2.25);
+  assert.equal(def.projectIcon.replaceDefaultIcon, true);
+  assert.equal(def.projectIcon.defaultIcon, "folder");
+  assert.equal(def.recent.enabled, true);
+  assert.equal(def.recent.collapsed, false);
+  assert.equal(def.recent.limit, 50);
+  assert.equal(def.recent.showIcon, false);
+  assert.equal(def.recent.iconOpacity, 0.6);
+  assert.equal(def.recent.iconSaturation, 1);
+  assert.equal(def.recent.iconBrightness, 1);
+  assert.equal(def.recent.iconSize, 10);
+  assert.equal(def.recent.iconStrokeWidth, 2.75);
 });
 
 test("normalizeConfig migrates v1/v2 defaults cleanly to v3 (recent icon off by default)", () => {
@@ -68,8 +97,8 @@ test("normalizeConfig migrates v1/v2 defaults cleanly to v3 (recent icon off by 
   });
   assert.equal(migratedV1.version, 3);
   assert.equal(migratedV1.recent.showIcon, false);
-  assert.equal(migratedV1.recent.iconSize, 12);
-  assert.equal(migratedV1.recent.iconOpacity, 0.45);
+  assert.equal(migratedV1.recent.iconSize, 10);
+  assert.equal(migratedV1.recent.iconOpacity, 0.6);
   assert.equal(migratedV1.recent.limit, 10);
   assert.deepEqual(migratedV1.projects["id:p1"], { icon: "rocket", color: "#3b82f6" });
 

@@ -8,7 +8,11 @@ import {
   normalizeConversationItem,
   RecentSource,
 } from "../lib/recent-source.js";
-import { formatRelativeTime } from "../client-src/recent.js";
+import {
+  computeRecentDisplaySlice,
+  formatRelativeTime,
+  RECENT_PAGE_STEP,
+} from "../client-src/recent.js";
 
 test("normalizeConversationItem filters archived and child conversations", () => {
   assert.equal(
@@ -166,4 +170,49 @@ test("formatRelativeTime formats CN and EN relative timestamps cleanly", () => {
   assert.equal(formatRelativeTime("2026-12-12T13:00:00.000Z", true, now), "3h");
   assert.equal(formatRelativeTime("2026-12-10T16:00:00.000Z", true, now), "2d");
   assert.equal(formatRelativeTime("", true, now), "");
+});
+
+test("computeRecentDisplaySlice paginates by 20 when limit > 20 and resets cleanly", () => {
+  assert.equal(RECENT_PAGE_STEP, 20);
+
+  // Limit 50 with 65 available -> starts at 20, +20 -> 40, +10 -> 50
+  assert.deepEqual(computeRecentDisplaySlice(65, 50, 20), {
+    shown: 20,
+    cappedTotal: 50,
+    remaining: 30,
+    nextStep: 20,
+    hasMore: true,
+  });
+  assert.deepEqual(computeRecentDisplaySlice(65, 50, 40), {
+    shown: 40,
+    cappedTotal: 50,
+    remaining: 10,
+    nextStep: 10,
+    hasMore: true,
+  });
+  assert.deepEqual(computeRecentDisplaySlice(65, 50, 60), {
+    shown: 50,
+    cappedTotal: 50,
+    remaining: 0,
+    nextStep: 0,
+    hasMore: false,
+  });
+
+  // Limit 12 (<= 20) -> shows 12 directly with no Show more button
+  assert.deepEqual(computeRecentDisplaySlice(50, 12, 20), {
+    shown: 12,
+    cappedTotal: 12,
+    remaining: 0,
+    nextStep: 0,
+    hasMore: false,
+  });
+
+  // Limit 100 with 45 available -> 20 -> 40 -> 45
+  assert.deepEqual(computeRecentDisplaySlice(45, 100, 40), {
+    shown: 40,
+    cappedTotal: 45,
+    remaining: 5,
+    nextStep: 5,
+    hasMore: true,
+  });
 });
